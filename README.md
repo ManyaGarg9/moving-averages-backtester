@@ -22,14 +22,14 @@ Daily SPY prices from January 2015 to November 2026, downloaded with the `yfinan
 
 ![Growth of $1](growth.png)
 
-| | Final value of $1 |
-|---|---|
-| Buy and hold | about $4.33 |
-| 20/50-day moving average rule | about $2.40 |
+| | Final value of $1 | Max drawdown | Sharpe ratio |
+|---|---|---|---|
+| Buy and hold | about $4.33 | -33.7% | 0.79 |
+| 20/50-day moving average rule | about $2.40 | -17.2% | 0.83 |
 
-These results are **before trading costs**, so the rule's real result would be lower.
+These results are **before trading costs**. Sharpe ratios are annualized (252 trading days) with the risk-free rate set to 0.
 
-**What I noticed:** The rule earned much less than buy-and-hold. On the chart, it also seems to avoid some of the big drops (early 2020, 2022), but it re-enters late and misses part of each recovery. I plan to measure this properly with max drawdown (see below).
+**What I noticed:** The rule earned much less than buy-and-hold, but its worst peak-to-bottom fall was about half as large, and its Sharpe ratio was slightly higher. The Sharpe gap is small, so I wouldn't call the rule better. The rule switches in and out often, so trading costs could change this comparison. That's the next thing I'm adding.
 
 ## How to run it
 
