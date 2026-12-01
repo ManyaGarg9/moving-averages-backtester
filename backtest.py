@@ -27,15 +27,43 @@ position = signal.shift(1)
 
 #print(pd.concat([signal, position], axis=1, keys=["signal", "position"]).tail(50))
 
+returns = returns.fillna(0)
 strategy_returns = returns * position
 print(strategy_returns.head())
 
-strategy_returns.dropna()
+strategy_returns = strategy_returns.fillna(0)
 growth_strategy = (1 + strategy_returns).cumprod()
 growth_buyhold = (1 + returns).cumprod()
 
 print(growth_buyhold.tail(1))
 print(growth_strategy.tail(1))
+
+peak_buyhold = growth_buyhold.cummax()
+print(peak_buyhold.head())
+print(peak_buyhold.tail())
+
+peak_strategy = growth_strategy.cummax()
+print(peak_strategy.head())
+print(peak_strategy.tail())
+
+drawdown_buyhold = (growth_buyhold/peak_buyhold) - 1
+drawdown_strategy = (growth_strategy/peak_strategy) - 1
+
+print(drawdown_buyhold.min())
+print(drawdown_strategy.min())
+
+mean1 = returns.mean()
+std1 = returns.std()
+sharpe1 = mean1/std1
+sharpe_buyhold_annualised = sharpe1 * (252**0.5)
+
+mean2 = strategy_returns.mean()
+std2 = strategy_returns.std()
+sharpe2 = mean2/std2
+sharpe_strategy_annualised = sharpe2 * (252**0.5)
+
+print(sharpe_buyhold_annualised)
+print(sharpe_strategy_annualised)
 
 plt.figure(figsize=(10, 6))
 plt.plot(growth_buyhold, label="Buy and hold")
@@ -46,4 +74,4 @@ plt.ylabel("Value of $1")
 plt.legend()
 plt.grid(True)
 plt.savefig("growth.png")
-plt.show()
+# plt.show()
