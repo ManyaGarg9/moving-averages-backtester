@@ -72,6 +72,9 @@ sharpe_strategy_annualised = sharpe2 * (252**0.5)
 print(sharpe_buyhold_annualised)
 print(sharpe_strategy_annualised)
 
+print(drawdown_buyhold.idxmin())
+print(drawdown_strategy.idxmin())
+
 # HOW OFTEN THE RULE TRADES
 trades = position.diff().abs()
 trades = trades.fillna(0)
@@ -84,9 +87,30 @@ for c in [0.0001, 0.0005, 0.001]:
     costs = trades * c
     strategy_returns_net = strategy_returns - costs
     growth = (1+strategy_returns_net).cumprod()
-    print(growth.iloc[-1])
+    peak = growth.cummax()
+    drawdown = ((growth/peak) - 1).min()
+    mean = strategy_returns_net.mean()
+    std = strategy_returns_net.std()
+    sharpe_ratio = (mean/std) * (252**0.5)
+    print(f"cost {c}: final {growth.iloc[-1]:.2f}, drawdown {drawdown:.3f}, sharpe {sharpe_ratio:.2f}")
 
+# PARAMETER SENSITIVITY
+cost = 0.0005 #just used as baseline since its the median
+pairs = [(5, 20), (10, 30), (20, 50), (30, 100), (50, 200)]
 
+print(f"buy-and-hold: final {growth_buyhold.iloc[-1]:.2f}, drawdown {drawdown_buyhold.min():.3f}, sharpe {sharpe_buyhold_annualised:.2f}")
+
+for short_w, long_w in pairs:
+    ma_short = close.rolling(short_w).mean()
+    ma_long = close.rolling(long_w).mean()
+    sig = (ma_short > ma_long).astype(int)
+    pos = sig.shift(1)
+    trd = pos.diff().abs().fillna(0)
+    strat = (returns * pos).fillna(0) - trd * cost
+    growth_s = (1 + strat).cumprod()
+    dd = ((growth_s / growth_s.cummax()) - 1).min()
+    sharpe = (strat.mean() / strat.std()) * (252**0.5)
+    print(f"{short_w}/{long_w}: final {growth_s.iloc[-1]:.2f}, drawdown {dd:.3f}, sharpe {sharpe:.2f}, switches {int(trd.sum())}")
 
 # VISUALISATIONS
 plt.figure(figsize=(10, 6))
