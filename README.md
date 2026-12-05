@@ -33,22 +33,38 @@ Max drawdown is the biggest peak-to-bottom fall along the way. The Sharpe ratio 
 
 ### Trading costs
 
-Final value of $1 for the rule, after paying a cost on each switch (buy-and-hold: about $4.37):
+Results for the rule after paying a cost on each switch (buy-and-hold: about $4.37, max drawdown -33.7%, Sharpe 0.79 in the table above):
 
-| Cost per switch | Rule's final $1 |
-|---|---|
-| none | about $2.50 |
-| 0.01% | about $2.48 |
-| 0.05% | about $2.43 |
-| 0.1% | about $2.36 |
+| Cost per switch | Final $1 | Max drawdown | Sharpe ratio |
+|---|---|---|---|
+| none | about $2.50 | -28.9% | 0.74 |
+| 0.01% | about $2.48 | -29.0% | 0.74 |
+| 0.05% | about $2.43 | -29.2% | 0.72 |
+| 0.1% | about $2.36 | -29.6% | 0.70 |
 
-Costs are an assumption. For a heavily traded fund like SPY, real costs are likely at the low end of this range. Max drawdown and Sharpe ratio are not yet recalculated after costs.
+Costs are an assumption. For a heavily traded fund like SPY, real costs are likely at the low end of this range.
 
 ### What I noticed
 
-- In this test, the rule earned much less than buy-and-hold. At every cost level I tried, it still ended well below.
-- Its worst fall was somewhat smaller (-28.9% vs -33.7%), but its Sharpe ratio was slightly lower (0.74 vs 0.79), so it was not better per unit of risk either.
-- The rule trades rarely, so costs barely matter. The gap most likely comes from the roughly 29% of days it spent in cash while SPY mostly rose.
+- In this test, the rule earned much less than buy-and-hold, at every cost level and every window length I tried.
+- Its worst fall was somewhat smaller (-28.9% vs -33.7%), but it came at a different time. Buy-and-hold's worst point was 2020-03-23 (the COVID crash). The rule's worst point was 2023-04-26. So the rule was not safer in crashes, it just had a different bad stretch.
+- Its Sharpe ratio was slightly lower than buy-and-hold's (0.74 vs about 0.78), so it was not better per unit of risk either.
+- The rule trades rarely (54 switches), so costs barely matter. The gap most likely comes from the roughly 29% of days it spent in cash while SPY mostly rose.
+
+### Parameter sensitivity
+
+Same rule with different window lengths, with a 0.05% cost per switch. This run used data through the latest available day, so buy-and-hold shows $4.30 and Sharpe 0.78 here, slightly different from the table above.
+
+| | Final $1 | Max drawdown | Sharpe | Switches |
+|---|---|---|---|---|
+| Buy and hold | 4.30 | -33.7% | 0.78 | 1 |
+| 5/20 | 2.62 | -19.1% | 0.83 | 167 |
+| 10/30 | 2.23 | -18.1% | 0.68 | 90 |
+| 20/50 | 2.43 | -29.2% | 0.72 | 54 |
+| 30/100 | 1.99 | -26.7% | 0.51 | 26 |
+| 50/200 | 2.56 | -33.7% | 0.62 | 11 |
+
+No window length came close to buy-and-hold's final value. Only 5/20 had a higher Sharpe ratio, and the gap is small. Results don't change smoothly with window length, which suggests they're mostly noise. Choosing the best-looking pair from this table would be overfitting, so the next step is an out-of-sample test.
 
 ## Correction log
 
@@ -66,6 +82,21 @@ python backtest.py
 - [x] Max drawdown
 - [x] Sharpe ratio
 - [x] Trading costs at three levels
-- [ ] Recalculate max drawdown and Sharpe ratio after costs
-- [ ] Parameter sensitivity: test other window lengths (10/30, 50/200, etc.) to see if the result holds up or only works for one setting
-- [
+- [x] Recalculate max drawdown and Sharpe ratio after costs
+- [x] Parameter sensitivity: test other window lengths (10/30, 50/200, etc.) to see if the result holds up or only works for one setting
+- [ ] Out-of-sample testing: choose settings on 2015 to 2021, then test on 2022 to 2026
+- [ ] Add a regression against the market to estimate alpha and beta
+- [ ] Monte Carlo resampling to check how much of the result could be luck
+- [ ] Test on more than one fund, not just SPY
+- [ ] Walk-forward testing (stretch goal)
+- [ ] Event-driven version of the backtester (stretch goal)
+
+## Limitations
+
+- Tested on one fund over one time period, which was a strong stretch for US stocks.
+- Costs are assumed, not measured.
+- Past performance doesn't predict future results.
+
+## Tools
+
+Python, pandas, matplotlib, yfinance
