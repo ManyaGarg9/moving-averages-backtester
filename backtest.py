@@ -100,6 +100,8 @@ pairs = [(5, 20), (10, 30), (20, 50), (30, 100), (50, 200)]
 
 print(f"buy-and-hold: final {growth_buyhold.iloc[-1]:.2f}, drawdown {drawdown_buyhold.min():.3f}, sharpe {sharpe_buyhold_annualised:.2f}")
 
+results = {}
+
 for short_w, long_w in pairs:
     ma_short = close.rolling(short_w).mean()
     ma_long = close.rolling(long_w).mean()
@@ -107,10 +109,64 @@ for short_w, long_w in pairs:
     pos = sig.shift(1)
     trd = pos.diff().abs().fillna(0)
     strat = (returns * pos).fillna(0) - trd * cost
+    results[(short_w,long_w)] = strat
     growth_s = (1 + strat).cumprod()
     dd = ((growth_s / growth_s.cummax()) - 1).min()
     sharpe = (strat.mean() / strat.std()) * (252**0.5)
     print(f"{short_w}/{long_w}: final {growth_s.iloc[-1]:.2f}, drawdown {dd:.3f}, sharpe {sharpe:.2f}, switches {int(trd.sum())}")
+
+# OUT--OF-SAMPLE TESTING
+train = results[(20, 50)].loc[:"2021-12-31"] #using the same results we got from sensitivity analysis
+test = results[(20, 50)].loc["2022-01-01":]
+print(train.tail(3))
+print(test.head(3))
+
+for pair, strat in results.items():
+    train = strat.loc[:"2021-12-31"]
+    sharpe_train = (train.mean() / train.std()) * (252**0.5)
+    print(pair, sharpe_train)
+
+test_start = "2022-01-01"
+
+candidates = {
+    "20/50 rule": results[(20, 50)].loc[test_start:],   #because 20/50 gave highest sharpe ratio
+    "buy and hold": returns.loc[test_start:],
+}
+
+for name, r in candidates.items():
+    growth = (1 + r).cumprod()          # starts at $1 in 2022
+    dd = ((growth / growth.cummax()) - 1).min()
+    sharpe = (r.mean() / r.std()) * (252**0.5)
+    print(f"{name}: final {growth.iloc[-1]:.2f}, drawdown {dd:.3f}, sharpe {sharpe:.2f}")
+
+# WALK-FORWARD TEST (multiple splits and implementing same strategy as previous step)
+outofsample_parts = []
+for year in range(2020, 2027):
+    train_start, train_end = f"{year-5}-01-01", f"{year-1}-12-31"
+
+    best_pair, best_sharpe = None, -999
+    for pair, strat in results.items():
+        t = strat.loc[train_start:train_end]
+        s = (t.mean() / t.std()) * (252**0.5)
+        if s > best_sharpe:
+            best_pair, best_sharpe = pair, s
+
+    test_part = results[best_pair].loc[f"{year}-01-01":f"{year}-12-31"]
+    outofsample_parts.append(test_part)
+    print(year, "chose", best_pair, "train sharpe", round(best_sharpe, 2))
+
+oos = pd.concat(outofsample_parts)
+
+candidates = {
+    "walk-forward": oos,
+    "buy and hold": returns.loc[oos.index[0]:],
+}
+
+for name, r in candidates.items():
+    growth = (1 + r).cumprod()
+    dd = ((growth / growth.cummax()) - 1).min()
+    sharpe = (r.mean() / r.std()) * (252**0.5)
+    print(f"{name}: final {growth.iloc[-1]:.2f}, drawdown {dd:.3f}, sharpe {sharpe:.2f}")
 
 # VISUALISATIONS
 plt.figure(figsize=(10, 6))
