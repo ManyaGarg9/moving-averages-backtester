@@ -66,16 +66,33 @@ Same rule with different window lengths, with a 0.05% cost per switch. This run 
 
 No window length came close to buy-and-hold's final value. Only 5/20 had a higher Sharpe ratio, and the gap is small. Results don't change smoothly with window length, which suggests they're mostly noise. Choosing the best-looking pair from this table would be overfitting, so the next step is an out-of-sample test.
 
+### Out-of-sample test
+
+To check whether the window choice was overfit, I picked the best pair using only 2015-2021 (by Sharpe ratio, with a 0.05% cost per switch), then tested it once on 2022-2026, which it had not seen.
+
+Train-period Sharpe ratios: 5/20: 0.87, 10/30: 0.68, **20/50: 1.07**, 30/100: 0.52, 50/200: 0.61. The winner was 20/50.
+
+| 2022 to 2026 | Final $1 | Max drawdown | Sharpe |
+|---|---|---|---|
+| 20/50 rule | 1.10 | -29.2% | 0.23 |
+| Buy and hold | 1.62 | -24.5% | 0.65 |
+
+The rule's Sharpe ratio fell from 1.07 in the train period to 0.23 on unseen data, and it trailed buy-and-hold on all three measures. This is one split on one fund with about five years of test data, so it is evidence against the rule rather than proof. Note: before identifying the correct train winner, I mistakenly ran the 5/20 pair on the test period once. I did not use that result to choose the pair.
+
+### Walk-forward test
+
+To reduce dependence on a single split, I repeated the test seven times. For each year from 2020 to 2026, I chose the best window pair (by Sharpe ratio) using only the previous five years, then applied it to that year. The seven test years were joined into one out-of-sample track record. The pair chosen was 5/20 in six of the seven years (20/50 for 2020).
+
+| 2020 to 2026 | Final $1 | Max drawdown | Sharpe |
+|---|---|---|---|
+| Walk-forward rule | 1.94 | -16.1% | 0.87 |
+| Buy and hold | 2.46 | -33.7% | 0.75 |
+
+The rule earned less in total but had about half the worst fall and a higher Sharpe ratio. This conflicts with the single-split test above, where a different training window led to a different pair (20/50) and a worse result. The evidence is mixed, and the main limitations are that it's based on one fund, about seven years of test data, and the result depends on how the data is split.
+
 ## Correction log
 
-My first version built the moving averages from daily returns instead of prices, which produced a very different rule (339 switches) and misleading results. I found and fixed this, and the numbers above are from the corrected code.
-
-## How to run it
-
-```
-pip install -r requirements.txt
-python backtest.py
-```
+My first version built the moving averages from daily returns instead of closing prices, which produced a very different rule (339 switches) and misleading results (averages of daily returns stay around zero so the two averages cross each other far more often than averages of prices do). I found and fixed this, and the numbers above are from the corrected code.
 
 ## Next steps
 
@@ -84,11 +101,11 @@ python backtest.py
 - [x] Trading costs at three levels
 - [x] Recalculate max drawdown and Sharpe ratio after costs
 - [x] Parameter sensitivity: test other window lengths (10/30, 50/200, etc.) to see if the result holds up or only works for one setting
-- [ ] Out-of-sample testing: choose settings on 2015 to 2021, then test on 2022 to 2026
+- [x] Out-of-sample testing: choose settings on 2015 to 2021, then test on 2022 to 2026
 - [ ] Add a regression against the market to estimate alpha and beta
 - [ ] Monte Carlo resampling to check how much of the result could be luck
 - [ ] Test on more than one fund, not just SPY
-- [ ] Walk-forward testing (stretch goal)
+- [x] Walk-forward testing (stretch goal)
 - [ ] Event-driven version of the backtester (stretch goal)
 
 ## Limitations
